@@ -66,6 +66,10 @@ class JwtAuthenticationFilter extends OncePerRequestFilter {
       } catch(Exception ignored){org.springframework.security.core.context.SecurityContextHolder.clearContext();}
     } chain.doFilter(req,res);
   }
+  @Override
+protected boolean shouldNotFilter(HttpServletRequest request) {
+    return HttpMethod.OPTIONS.matches(request.getMethod());
+}
 }
 @Configuration
 class SecurityConfig {
@@ -86,13 +90,40 @@ class SecurityConfig {
         .anyRequest().authenticated())
       .addFilterBefore(jwt,UsernamePasswordAuthenticationFilter.class).build();
   }
-  @Bean CorsConfigurationSource corsConfigurationSource(){
-    CorsConfiguration c=new CorsConfiguration();
-    c.setAllowedOriginPatterns(java.util.List.of("http://localhost:*","http://127.0.0.1:*"));
-    c.setAllowedMethods(java.util.List.of("GET","POST","PATCH","PUT","DELETE","OPTIONS","HEAD"));
-    c.setAllowedHeaders(java.util.List.of("Authorization","Content-Type","Accept","Origin","X-Requested-With"));
+  
+@Bean
+CorsConfigurationSource corsConfigurationSource() {
+    CorsConfiguration c = new CorsConfiguration();
+
+    c.setAllowedOriginPatterns(java.util.List.of(
+        "https://estateflow-1.onrender.com",
+        "http://localhost:*",
+        "http://127.0.0.1:*"
+    ));
+
+    c.setAllowedMethods(java.util.List.of(
+        "GET", "POST", "PATCH", "PUT",
+        "DELETE", "OPTIONS", "HEAD"
+    ));
+
+    c.setAllowedHeaders(java.util.List.of(
+        "Authorization",
+        "Content-Type",
+        "Accept",
+        "Origin",
+        "X-Requested-With"
+    ));
+
     c.setExposedHeaders(java.util.List.of("Authorization"));
     c.setAllowCredentials(true);
-    UrlBasedCorsConfigurationSource s=new UrlBasedCorsConfigurationSource();s.registerCorsConfiguration("/**",c);return s;
-  }
+    c.setMaxAge(3600L);
+
+    UrlBasedCorsConfigurationSource source =
+        new UrlBasedCorsConfigurationSource();
+
+    source.registerCorsConfiguration("/**", c);
+
+    return source;
+}
+
 }
